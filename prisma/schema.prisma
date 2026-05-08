@@ -1,0 +1,115 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String       @id @default(cuid())
+  email     String       @unique
+  password  String
+  name      String?
+  teams     TeamMember[]
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+}
+
+model Team {
+  id        String       @id @default(cuid())
+  slug      String       @unique
+  name      String
+  members   TeamMember[]
+  displays  Display[]
+  assets    Asset[]
+  playlists Playlist[]
+  schedules Schedule[]
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+}
+
+model TeamMember {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  team      Team     @relation(fields: [teamId], references: [id])
+  teamId    String
+  role      String   // "admin", "editor", "viewer"
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, teamId])
+}
+
+model Display {
+  id          String     @id @default(cuid())
+  name        String
+  pairingCode String?    @unique
+  status      String     @default("offline") // "online", "offline"
+  team        Team       @relation(fields: [teamId], references: [id])
+  teamId      String
+  schedules   Schedule[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model Asset {
+  id        String         @id @default(cuid())
+  name      String
+  type      String         // "image", "video", "pdf", "widget_clock", etc.
+  url       String?        // url for uploaded media
+  content   String?        // JSON string for widgets configuration
+  team      Team           @relation(fields: [teamId], references: [id])
+  teamId    String
+  playlists PlaylistItem[]
+  schedules Schedule[]     // if single item schedule
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+}
+
+model Playlist {
+  id        String         @id @default(cuid())
+  name      String
+  team      Team           @relation(fields: [teamId], references: [id])
+  teamId    String
+  items     PlaylistItem[]
+  schedules Schedule[]
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+}
+
+model PlaylistItem {
+  id         String   @id @default(cuid())
+  playlist   Playlist @relation(fields: [playlistId], references: [id])
+  playlistId String
+  asset      Asset    @relation(fields: [assetId], references: [id])
+  assetId    String
+  order      Int
+  duration   Int?     // duration in seconds for this item
+}
+
+model Schedule {
+  id         String    @id @default(cuid())
+  team       Team      @relation(fields: [teamId], references: [id])
+  teamId     String
+  display    Display?  @relation(fields: [displayId], references: [id])
+  displayId  String?
+  groupId    String?   // optional group
+  playlist   Playlist? @relation(fields: [playlistId], references: [id])
+  playlistId String?
+  asset      Asset?    @relation(fields: [assetId], references: [id])
+  assetId    String?
+  title      String?
+  startTime  String    // e.g., "09:00"
+  endTime    String    // e.g., "17:00"
+  repeat     String    // "No repeat", "Daily", etc.
+  priority   Int       @default(0)
+  color      String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}
